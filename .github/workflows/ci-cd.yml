@@ -1,0 +1,52 @@
+name: CI-CD
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installeer packages
+        run: pip install flake8 -r sensor-simulator/requirements.txt
+
+      - name: Check python code
+        run: flake8 sensor-simulator/sensor.py --max-line-length=120
+
+      - name: Check docker compose
+        run: docker compose config -q
+
+      - name: Test docker build
+        run: docker build -t sensor-sim:test ./sensor-simulator
+
+  deploy:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Maak .env aan
+        run: |
+          cat <<'EOF' > .env
+          INFLUX_USERNAME=${{ secrets.INFLUX_USERNAME }}
+          INFLUX_PASSWORD=${{ secrets.INFLUX_PASSWORD }}
+          INFLUX_ORG=${{ secrets.INFLUX_ORG }}
+          INFLUX_BUCKET=${{ secrets.INFLUX_BUCKET }}
+          INFLUX_TOKEN=${{ secrets.INFLUX_TOKEN }}
+          EOF
+
+      - name: Deploy stack
+        run: |
+          docker compose -p smart-sensor-gateway down --remove-orphans
+          docker compose -p smart-sensor-gateway up -d --build
+          docker compose -p smart-sensor-gateway ps
