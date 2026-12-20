@@ -36,14 +36,15 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Maak .env aan
-        run: |
-          cat <<'EOF' > .env
-          INFLUX_USERNAME=${{ secrets.INFLUX_USERNAME }}
-          INFLUX_PASSWORD=${{ secrets.INFLUX_PASSWORD }}
-          INFLUX_ORG=${{ secrets.INFLUX_ORG }}
-          INFLUX_BUCKET=${{ secrets.INFLUX_BUCKET }}
-          INFLUX_TOKEN=${{ secrets.INFLUX_TOKEN }}
-          EOF
+            shell: powershell
+            run: |
+              @(
+                "INFLUX_USERNAME=${{ secrets.INFLUX_USERNAME }}"
+                "INFLUX_PASSWORD=${{ secrets.INFLUX_PASSWORD }}"
+                "INFLUX_ORG=${{ secrets.INFLUX_ORG }}"
+                "INFLUX_BUCKET=${{ secrets.INFLUX_BUCKET }}"
+                "INFLUX_TOKEN=${{ secrets.INFLUX_TOKEN }}"
+              ) | Set-Content -Path .env -Encoding ascii
 
       - name: Deploy stack
         run: |
